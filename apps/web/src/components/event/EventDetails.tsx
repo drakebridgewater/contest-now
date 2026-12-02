@@ -15,7 +15,7 @@ const startsAtFormat = new Intl.DateTimeFormat(undefined, {
 const RULES = [
   '1 entry per person',
   'All judges. Everyone votes. No judges table, no gatekeeping.',
-  'One prize per entry. Even if your costume is *that* good, spread the wealth.',
+  'One prize per entry. Even if your sweater is *that* ugly, spread the wealth.',
 ];
 
 /** The intro and the facts a guest needs: no RSVP, just show up and join in. */
@@ -28,7 +28,7 @@ export function EventFacts() {
       value: settings?.startsAt ? startsAtFormat.format(new Date(settings.startsAt)) : 'TBA',
     },
     { label: 'Location', value: settings?.location || 'TBA' },
-    { label: 'Attire', value: 'Costume' },
+    { label: 'Attire', value: 'Your ugliest Christmas sweater' },
     { label: 'Drinks', value: 'WAC Supplied' },
     { label: 'Activities', value: 'A Spotify Jam you can add songs to, party games, and more' },
   ];
@@ -37,13 +37,13 @@ export function EventFacts() {
     <>
       <Card className="px-4 py-5">
         <h2 className="text-2xl font-bold" style={{ fontFamily: 'var(--font-display)' }}>
-          It’s nearly Halloween!
+          It’s nearly Christmas! 🎄
         </h2>
         <p className="mt-2">
-          Our 2nd annual WAC Halloween Costume Party is finally here, and we want to celebrate with
-          you! Music, games, the usual stuff.
+          The WAC Ugly Christmas Sweater Party is finally here, and we want to celebrate with you!
+          Music, games, the usual stuff.
         </p>
-        <p className="mt-2">No RSVP needed — just submit your costume and vote on the night.</p>
+        <p className="mt-2">No RSVP needed — just snap your sweater and vote on the night.</p>
       </Card>
 
       <Card>
