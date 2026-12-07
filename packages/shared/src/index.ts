@@ -3,6 +3,7 @@ export * from './announcements.ts';
 export * from './api.ts';
 export * from './contest.ts';
 export * from './entries.ts';
+export * from './feedback.ts';
 export * from './guests.ts';
 export * from './photos.ts';
 export * from './results.ts';

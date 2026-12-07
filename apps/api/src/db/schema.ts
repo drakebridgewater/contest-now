@@ -38,6 +38,7 @@ export const eventSettings = pgTable(
     votingOpensAt: timestamp({ withTimezone: true }),
     submissionsOpen: boolean().notNull().default(true),
     submissionsOpenAt: timestamp({ withTimezone: true }),
+    feedbackOpen: boolean().notNull().default(false),
     updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [check('event_settings_singleton', sql`${t.id} = 1`)],
@@ -326,6 +327,25 @@ export const awardWinners = pgTable('award_winners', {
   updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
 });
 
+/** Guests' thoughts on the party itself, for planning next year. One per guest, editable. */
+export const feedback = pgTable(
+  'feedback',
+  {
+    id: serial().primaryKey(),
+    guestId: text()
+      .notNull()
+      .unique('feedback_guest')
+      .references(() => guests.id, { onDelete: 'cascade' }),
+    rating: smallint().notNull(),
+    liked: text().notNull().default(''),
+    improve: text().notNull().default(''),
+    notes: text().notNull().default(''),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [check('feedback_rating_range', sql`${t.rating} between 1 and 5`)],
+);
+
 export const schema = {
   guests,
   guestSessions,
@@ -344,5 +364,6 @@ export const schema = {
   announcements,
   categoryWinners,
   awardWinners,
+  feedback,
 };
 export type Schema = typeof schema;

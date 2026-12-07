@@ -31,6 +31,7 @@ describe('schemas', () => {
       votingOpensAt: null,
       submissionsOpen: true,
       submissionsOpenAt: null,
+      feedbackOpen: false,
     };
     expect(EventSettingsSchema.safeParse({ ...base, photoShareUrl: '' }).success).toBe(true);
     expect(

@@ -87,6 +87,7 @@ function toSettings(row: typeof eventSettings.$inferSelect): EventSettings {
     votingOpensAt: row.votingOpensAt?.toISOString() ?? null,
     submissionsOpen: row.submissionsOpen,
     submissionsOpenAt: row.submissionsOpenAt?.toISOString() ?? null,
+    feedbackOpen: row.feedbackOpen,
   };
 }
 

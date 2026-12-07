@@ -17,6 +17,7 @@ export const queryKeys = {
   me: ['me'] as const,
   voter: (guestId: string) => ['voter', guestId] as const,
   profile: ['profile'] as const,
+  myFeedback: (guestId: string) => ['feedback', guestId] as const,
   rsvpSummary: ['rsvp-summary'] as const,
   guestNames: ['guest-names'] as const,
   adminConfig: ['admin', 'config'] as const,
@@ -24,6 +25,7 @@ export const queryKeys = {
   adminGuests: ['admin', 'guests'] as const,
   adminMailStatus: ['admin', 'mail-status'] as const,
   adminAnnouncements: ['admin', 'announcements'] as const,
+  adminFeedback: ['admin', 'feedback'] as const,
 };
 
 export function useContest(): UseQueryResult<ContestConfig> {

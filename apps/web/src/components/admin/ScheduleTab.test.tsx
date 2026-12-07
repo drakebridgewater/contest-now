@@ -17,6 +17,7 @@ const settings: EventSettings = {
   votingOpensAt: null,
   submissionsOpen: true,
   submissionsOpenAt: null,
+  feedbackOpen: false,
 };
 
 function renderSchedule(overrides: Partial<EventSettings> = {}) {
