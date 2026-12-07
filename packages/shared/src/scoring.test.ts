@@ -33,6 +33,7 @@ const vote = (
 ): VoterVote => ({
   scores,
   comment,
+  commentPublic: false,
   tasted,
 });
 

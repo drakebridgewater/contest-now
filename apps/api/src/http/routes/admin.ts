@@ -97,7 +97,8 @@ export function adminRoutes(
   });
   router.put('/categories/:id/winner', async (req, res) => {
     const id = parse(SlugParam, req.params.id, 'category id');
-    await setCategoryWinner(db, id, parse(SetWinnerSchema, req.body).entryId);
+    const { entryId, place } = parse(SetWinnerSchema, req.body);
+    await setCategoryWinner(db, id, entryId, place);
     res.status(204).end();
   });
 
@@ -128,7 +129,8 @@ export function adminRoutes(
   });
   router.put('/awards/:id/winner', async (req, res) => {
     const id = parse(SlugParam, req.params.id, 'award id');
-    await setAwardWinner(db, id, parse(SetWinnerSchema, req.body).entryId);
+    const { entryId, place } = parse(SetWinnerSchema, req.body);
+    await setAwardWinner(db, id, entryId, place);
     res.status(204).end();
   });
 

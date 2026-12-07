@@ -11,6 +11,8 @@ const entry = (id: number, entryName: string, categoryId: string): Entry => ({
   categoryId,
   photoUrl: `/uploads/${id}.webp`,
   allergens: [],
+  description: '',
+  publicCommentCount: 0,
   createdAt: new Date().toISOString(),
 });
 

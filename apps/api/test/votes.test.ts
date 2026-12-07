@@ -41,7 +41,12 @@ describe('votes', () => {
       .put(`/api/votes/${dessertId}`)
       .send({ scores: { [a]: 4 } });
     expect(first.status).toBe(200);
-    expect(first.body).toEqual({ scores: { [a]: 4 }, comment: '', tasted: true });
+    expect(first.body).toEqual({
+      scores: { [a]: 4 },
+      comment: '',
+      commentPublic: false,
+      tasted: true,
+    });
 
     const second = await (
       await as('alice')
@@ -89,12 +94,13 @@ describe('votes', () => {
   it('marks tasted on its own, without any rating', async () => {
     const marked = await (await as('dana')).put(`/api/votes/${cocktailId}`).send({ tasted: true });
     expect(marked.status).toBe(200);
-    expect(marked.body).toEqual({ scores: {}, comment: '', tasted: true });
+    expect(marked.body).toEqual({ scores: {}, comment: '', commentPublic: false, tasted: true });
 
     const state = await (await as('dana')).get('/api/me/state');
     expect(state.body.votes[String(cocktailId)]).toEqual({
       scores: {},
       comment: '',
+      commentPublic: false,
       tasted: true,
     });
   });
@@ -113,7 +119,12 @@ describe('votes', () => {
     )
       .put(`/api/votes/${dessertId}`)
       .send({ tasted: false });
-    expect(untasted.body).toEqual({ scores: { [a]: 5 }, comment: '', tasted: false });
+    expect(untasted.body).toEqual({
+      scores: { [a]: 5 },
+      comment: '',
+      commentPublic: false,
+      tasted: false,
+    });
 
     // Clearing the last star is not a statement about having tried it.
     const cleared = await (
@@ -121,7 +132,7 @@ describe('votes', () => {
     )
       .put(`/api/votes/${dessertId}`)
       .send({ scores: { [a]: null } });
-    expect(cleared.body).toEqual({ scores: {}, comment: '', tasted: false });
+    expect(cleared.body).toEqual({ scores: {}, comment: '', commentPublic: false, tasted: false });
 
     // An explicit tasted in the same request wins over the rating's implication.
     const both = await (
@@ -129,7 +140,12 @@ describe('votes', () => {
     )
       .put(`/api/votes/${dessertId}`)
       .send({ scores: { [a]: 3 }, tasted: false });
-    expect(both.body).toEqual({ scores: { [a]: 3 }, comment: '', tasted: false });
+    expect(both.body).toEqual({
+      scores: { [a]: 3 },
+      comment: '',
+      commentPublic: false,
+      tasted: false,
+    });
   });
 
   it('counts tasted per voter without a bare taste counting as a vote', async () => {
@@ -255,5 +271,44 @@ describe('admin guests', () => {
     // Deleting the guest ends their sessions too.
     expect((await (await as('alice')).get('/api/me/state')).status).toBe(401);
     expect((await ctx.api.delete(`/api/admin/guests/${alice.id}`).set(ctx.admin)).status).toBe(404);
+  });
+});
+
+describe('public comments', () => {
+  it('shows a comment on the entry page only once its voter makes it public', async () => {
+    const entry = (
+      await submitEntry(ctx, {
+        entryName: 'Tiramisu',
+        description: 'Nonna’s recipe, with a splash of marsala.',
+      })
+    ).body;
+    expect(entry.description).toBe('Nonna’s recipe, with a splash of marsala.');
+
+    const fern = await as('Fern');
+    const saved = await fern.put(`/api/votes/${entry.id}`).send({ comment: 'So creamy' });
+    expect(saved.body).toMatchObject({ comment: 'So creamy', commentPublic: false });
+    await (await as('Gus')).put(`/api/votes/${entry.id}`).send({ commentPublic: true });
+
+    let detail = await ctx.api.get(`/api/entries/${entry.id}`);
+    expect(detail.status).toBe(200);
+    expect(detail.body).toMatchObject({
+      entryName: 'Tiramisu',
+      description: 'Nonna’s recipe, with a splash of marsala.',
+      publicCommentCount: 0,
+      comments: [],
+    });
+
+    const shared = await fern.put(`/api/votes/${entry.id}`).send({ commentPublic: true });
+    expect(shared.body).toMatchObject({ comment: 'So creamy', commentPublic: true });
+    detail = await ctx.api.get(`/api/entries/${entry.id}`);
+    expect(detail.body.comments).toEqual([
+      { voterName: 'Fern', comment: 'So creamy', updatedAt: expect.any(String) },
+    ]);
+    const listed = (await ctx.api.get('/api/entries')).body.find(
+      (e: { id: number }) => e.id === entry.id,
+    );
+    expect(listed.publicCommentCount).toBe(1);
+
+    expect((await ctx.api.get('/api/entries/99999')).status).toBe(404);
   });
 });

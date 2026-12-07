@@ -117,6 +117,7 @@ export const entries = pgTable(
       .array()
       .notNull()
       .default(sql`'{}'::text[]`),
+    description: text().notNull().default(''),
     /** The guest who brought it, when known. Kept if the guest is deleted. */
     guestId: text().references(() => guests.id, { onDelete: 'set null' }),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
@@ -135,6 +136,8 @@ export const votes = pgTable(
       .notNull()
       .references(() => entries.id, { onDelete: 'cascade' }),
     comment: text().notNull().default(''),
+    /** The voter chose to show the comment to everyone on the entry's page. */
+    commentPublic: boolean().notNull().default(false),
     /** The voter has tried this entry. Set by rating it, or on its own. */
     tasted: boolean().notNull().default(false),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
@@ -303,29 +306,50 @@ export const announcements = pgTable(
   (t) => [index('announcements_expires_at_idx').on(t.expiresAt)],
 );
 
-// The host's pick for each prize. The scores and nominations only suggest one: a
-// close race, or giving each guest a single prize, can mean picking second place.
+// The host's 1st, 2nd and 3rd place for each prize. The scores and nominations
+// only suggest them: a close race, or giving each guest a single prize, can
+// mean picking the runner-up.
 // One table per prize kind keeps a real foreign key on each.
 
-export const categoryWinners = pgTable('category_winners', {
-  categoryId: text()
-    .primaryKey()
-    .references(() => categories.id, { onDelete: 'cascade' }),
-  entryId: integer()
-    .notNull()
-    .references(() => entries.id, { onDelete: 'cascade' }),
-  updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
-});
+export const categoryWinners = pgTable(
+  'category_winners',
+  {
+    categoryId: text()
+      .notNull()
+      .references(() => categories.id, { onDelete: 'cascade' }),
+    /** Place: 1st, 2nd or 3rd. */
+    place: smallint().notNull().default(1),
+    entryId: integer()
+      .notNull()
+      .references(() => entries.id, { onDelete: 'cascade' }),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.categoryId, t.place] }),
+    unique('category_winners_category_entry').on(t.categoryId, t.entryId),
+    check('category_winners_place', sql`${t.place} between 1 and 3`),
+  ],
+);
 
-export const awardWinners = pgTable('award_winners', {
-  awardId: text()
-    .primaryKey()
-    .references(() => awards.id, { onDelete: 'cascade' }),
-  entryId: integer()
-    .notNull()
-    .references(() => entries.id, { onDelete: 'cascade' }),
-  updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
-});
+export const awardWinners = pgTable(
+  'award_winners',
+  {
+    awardId: text()
+      .notNull()
+      .references(() => awards.id, { onDelete: 'cascade' }),
+    /** Place: 1st, 2nd or 3rd. */
+    place: smallint().notNull().default(1),
+    entryId: integer()
+      .notNull()
+      .references(() => entries.id, { onDelete: 'cascade' }),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.awardId, t.place] }),
+    unique('award_winners_award_entry').on(t.awardId, t.entryId),
+    check('award_winners_place', sql`${t.place} between 1 and 3`),
+  ],
+);
 
 /** Guests' thoughts on the party itself, for planning next year. One per guest, editable. */
 export const feedback = pgTable(

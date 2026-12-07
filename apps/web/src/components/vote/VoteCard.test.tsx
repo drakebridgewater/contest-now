@@ -1,8 +1,13 @@
 import type { Criterion, Entry, VoterVote } from '@contest/shared';
-import { render, screen } from '@testing-library/react';
+import { render as rtlRender, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { ReactElement } from 'react';
+import { MemoryRouter } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 import { VoteCard } from './VoteCard.tsx';
+
+/** The card links to the entry's own page, so it needs a router around it. */
+const render = (ui: ReactElement) => rtlRender(ui, { wrapper: MemoryRouter });
 
 const entry: Entry = {
   id: 7,
@@ -11,6 +16,8 @@ const entry: Entry = {
   categoryId: 'dessert',
   photoUrl: '/uploads/pie.webp',
   allergens: ['tree-nuts', 'gluten-free'],
+  description: '',
+  publicCommentCount: 0,
   createdAt: new Date().toISOString(),
 };
 
@@ -31,12 +38,13 @@ const voted = (
   scores: Record<string, 1 | 2 | 3 | 4 | 5>,
   comment = '',
   tasted = true,
-): VoterVote => ({ scores, comment, tasted });
+): VoterVote => ({ scores, comment, commentPublic: false, tasted });
 
 function renderCard(props: Partial<Parameters<typeof VoteCard>[0]> = {}) {
   const onScoreChange = vi.fn();
   const onCommentChange = vi.fn();
   const onCommentFlush = vi.fn();
+  const onCommentPublicChange = vi.fn();
   const onTastedChange = vi.fn();
   const view = render(
     <VoteCard
@@ -46,11 +54,19 @@ function renderCard(props: Partial<Parameters<typeof VoteCard>[0]> = {}) {
       onScoreChange={onScoreChange}
       onCommentChange={onCommentChange}
       onCommentFlush={onCommentFlush}
+      onCommentPublicChange={onCommentPublicChange}
       onTastedChange={onTastedChange}
       {...props}
     />,
   );
-  return { ...view, onScoreChange, onCommentChange, onCommentFlush, onTastedChange };
+  return {
+    ...view,
+    onScoreChange,
+    onCommentChange,
+    onCommentFlush,
+    onCommentPublicChange,
+    onTastedChange,
+  };
 }
 
 describe('VoteCard', () => {
@@ -77,6 +93,7 @@ describe('VoteCard', () => {
         onScoreChange={vi.fn()}
         onCommentChange={vi.fn()}
         onCommentFlush={vi.fn()}
+        onCommentPublicChange={vi.fn()}
         onTastedChange={vi.fn()}
       />,
     );
@@ -90,6 +107,7 @@ describe('VoteCard', () => {
         onScoreChange={vi.fn()}
         onCommentChange={vi.fn()}
         onCommentFlush={vi.fn()}
+        onCommentPublicChange={vi.fn()}
         onTastedChange={vi.fn()}
       />,
     );
@@ -220,6 +238,7 @@ describe('VoteCard', () => {
         onScoreChange={vi.fn()}
         onCommentChange={vi.fn()}
         onCommentFlush={vi.fn()}
+        onCommentPublicChange={vi.fn()}
         onTastedChange={vi.fn()}
       />,
     );
@@ -276,5 +295,30 @@ describe('VoteCard', () => {
       // No star buttons in this layout.
       expect(screen.queryByRole('group', { name: 'Appearance' })).not.toBeInTheDocument();
     });
+  });
+  it('keeps what is typed in the box while the save is still on its way', async () => {
+    const user = userEvent.setup();
+    const { onCommentChange } = renderCard();
+    await user.click(screen.getByRole('button', { name: /^Add a comment/ }));
+    // The saved vote stays empty until the debounced save comes back.
+    await user.type(screen.getByLabelText(/Comment/), 'Lovely crust');
+    expect(screen.getByLabelText(/Comment/)).toHaveValue('Lovely crust');
+    expect(onCommentChange).toHaveBeenLastCalledWith('Lovely crust');
+  });
+
+  it('shares a comment with everyone, and links to the entry page', async () => {
+    const user = userEvent.setup();
+    const { onCommentPublicChange } = renderCard({
+      vote: voted({}, 'Too much nutmeg'),
+      entry: { ...entry, description: 'Grandma’s recipe', publicCommentCount: 2 },
+    });
+    // Only the title shows here; the description is on the entry's page.
+    expect(screen.queryByText('Grandma’s recipe')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('checkbox', { name: /Show to everyone/ }));
+    expect(onCommentPublicChange).toHaveBeenCalledWith(true);
+    expect(screen.getByRole('link', { name: /2 comments · Full page/ })).toHaveAttribute(
+      'href',
+      '/entries/7',
+    );
   });
 });

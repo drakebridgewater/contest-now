@@ -28,6 +28,8 @@ export type Scores = z.infer<typeof ScoresSchema>;
 export const VoterVoteSchema = z.object({
   scores: ScoresSchema,
   comment: z.string(),
+  /** Everyone can read the comment on the entry's page, not just the host. */
+  commentPublic: z.boolean(),
   /** The voter has tried this entry. Rating it sets this; it can be cleared on its own. */
   tasted: z.boolean(),
 });
@@ -37,6 +39,7 @@ export type VoterVote = z.infer<typeof VoterVoteSchema>;
 export const UpsertVoteSchema = z.object({
   scores: z.record(z.string(), Rating.nullable()).optional(),
   comment: z.string().max(COMMENT_MAX).optional(),
+  commentPublic: z.boolean().optional(),
   tasted: z.boolean().optional(),
 });
 export type UpsertVote = z.infer<typeof UpsertVoteSchema>;

@@ -1,6 +1,7 @@
 import {
   activeSorted,
   categoryTerms,
+  ENTRY_DESCRIPTION_MAX,
   ENTRY_NAME_MAX,
   submissionsStatus,
   type Entry,
@@ -16,7 +17,7 @@ import { GuestNameField } from '../components/submit/GuestNameField.tsx';
 import { PhotoPicker } from '../components/submit/PhotoPicker.tsx';
 import { Button } from '../components/ui/Button.tsx';
 import { Card } from '../components/ui/Card.tsx';
-import { TextField } from '../components/ui/Field.tsx';
+import { TextAreaField, TextField } from '../components/ui/Field.tsx';
 import { HelpPanel } from '../components/ui/HelpPanel.tsx';
 import { useToast } from '../components/ui/Toast.tsx';
 import { api } from '../lib/api.ts';
@@ -32,6 +33,7 @@ export function SubmitPage() {
   const navigate = useNavigate();
 
   const [entryName, setEntryName] = useState('');
+  const [description, setDescription] = useState('');
   const me = useMe();
   const guestNames = useGuestNames();
   const [contestantName, setContestantName] = useState<string | null>(null);
@@ -66,6 +68,7 @@ export function SubmitPage() {
     mutationFn: async () => {
       const form = new FormData();
       form.set('entryName', entryName.trim());
+      if (description.trim() !== '') form.set('description', description.trim());
       form.set('contestantName', name.trim());
       if (linkedGuest) form.set('guestId', linkedGuest.id);
       form.set('categoryId', categoryId!);
@@ -78,6 +81,7 @@ export function SubmitPage() {
       void queryClient.invalidateQueries({ queryKey: queryKeys.guestNames });
       setSubmitted(entry);
       setEntryName('');
+      setDescription('');
       setAllergens([]);
       setPhoto(null);
       setErrors({});
@@ -169,6 +173,16 @@ export function SubmitPage() {
             maxLength={ENTRY_NAME_MAX}
             counter={`${entryName.length}/${ENTRY_NAME_MAX}`}
             error={errors.entryName}
+          />
+
+          <TextAreaField
+            label="Description (optional)"
+            help={`Tell guests about your ${terms.noun}: the story, the recipe, what to look for. It shows on its own page.`}
+            rows={4}
+            value={description}
+            onChange={(event) => setDescription(event.target.value)}
+            maxLength={ENTRY_DESCRIPTION_MAX}
+            counter={`${description.length}/${ENTRY_DESCRIPTION_MAX}`}
           />
 
           {onlyCategory ? null : (

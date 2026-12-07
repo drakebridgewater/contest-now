@@ -27,7 +27,7 @@ export interface EntrySummary {
 export interface EntryResult extends Entry, EntrySummary {
   /** 1-based rank inside its category; ties share a rank. */
   rank: number;
-  comments: { voterName: string; comment: string }[];
+  comments: { voterName: string; comment: string; isPublic: boolean }[];
   /** Names of the voters who marked it tasted, sorted. */
   tasters: string[];
 }
@@ -36,8 +36,8 @@ export interface CategoryResults {
   category: Category;
   criteria: Criterion[];
   entries: EntryResult[];
-  /** The entry the host marked as this category's winner, if any. */
-  chosenWinnerEntryId: number | null;
+  /** The host's 1st/2nd/3rd picks, in place order. */
+  placements: Placement[];
 }
 
 export interface AwardTally {
@@ -51,8 +51,8 @@ export interface AwardResults {
   tally: AwardTally[];
   /** More than one id means a tie. Empty when nobody has voted. */
   winnerEntryIds: number[];
-  /** The entry the host marked as the winner, if any. Need not lead the tally. */
-  chosenWinnerEntryId: number | null;
+  /** The host's 1st/2nd/3rd picks, in place order. Need not follow the tally. */
+  placements: Placement[];
 }
 
 export interface ContestResults {
@@ -67,8 +67,26 @@ export interface ContestResults {
   };
 }
 
-/** Marks an entry as a prize's winner; `null` clears the pick. */
+export const PLACES = [1, 2, 3] as const;
+export type Place = (typeof PLACES)[number];
+export const PlaceSchema = z.literal(PLACES);
+
+export interface Placement {
+  place: Place;
+  entryId: number;
+}
+
+/** "1st", "2nd", "3rd". */
+export function placeLabel(place: Place): string {
+  return place === 1 ? '1st' : place === 2 ? '2nd' : '3rd';
+}
+
+/**
+ * Puts an entry in a prize's 1st, 2nd or 3rd place; `null` clears that place.
+ * An entry holds at most one place per prize, so placing it again moves it.
+ */
 export const SetWinnerSchema = z.object({
   entryId: z.number().int().positive().nullable(),
+  place: PlaceSchema.default(1),
 });
 export type SetWinner = z.infer<typeof SetWinnerSchema>;

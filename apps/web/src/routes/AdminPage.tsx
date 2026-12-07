@@ -1,10 +1,11 @@
-import type {
-  AdminGuest,
-  Award,
-  Category,
-  Criterion,
-  EntryResult,
-  EventSettings,
+import {
+  placeLabel,
+  type AdminGuest,
+  type Award,
+  type Category,
+  type Criterion,
+  type EntryResult,
+  type EventSettings,
 } from '@contest/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Lock, LockOpen } from 'lucide-react';
@@ -229,9 +230,9 @@ export function AdminPage() {
             entries count.
           </li>
           <li>
-            <strong>Awards</strong> tallies the nominations. Mark a winner for each category and
-            award; the list at the top of Awards is what you read out, and warns when one guest is
-            picked twice.
+            <strong>Awards</strong> tallies the nominations. Pick 1st, 2nd and 3rd for each category
+            and award; the list at the top of Awards is what you read out, and warns when one guest
+            is picked twice.
           </li>
           <li>
             <strong>Feedback</strong> opens the after-party survey and shows what guests said about
@@ -311,10 +312,10 @@ export function AdminPage() {
             act(() => api.deleteEntry(entry.id), `Deleted ${entry.entryName}`);
           }}
           prizes={prizes}
-          onSetWinner={(categoryId, entryId) =>
+          onSetWinner={(categoryId, entryId, place) =>
             act(
-              () => api.setCategoryWinner(categoryId, entryId),
-              entryId === null ? 'Winner cleared' : 'Winner marked',
+              () => api.setCategoryWinner(categoryId, entryId, place),
+              `${placeLabel(place)} place ${entryId === null ? 'cleared' : 'picked'}`,
             )
           }
         />
@@ -324,10 +325,10 @@ export function AdminPage() {
         <AwardsTab
           awards={results.data?.awards ?? []}
           prizes={prizes}
-          onSetWinner={(awardId, entryId) =>
+          onSetWinner={(awardId, entryId, place) =>
             act(
-              () => api.setAwardWinner(awardId, entryId),
-              entryId === null ? 'Winner cleared' : 'Winner marked',
+              () => api.setAwardWinner(awardId, entryId, place),
+              `${placeLabel(place)} place ${entryId === null ? 'cleared' : 'picked'}`,
             )
           }
         />

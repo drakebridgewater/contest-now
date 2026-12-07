@@ -5,7 +5,7 @@ import { api } from './api.ts';
 import { queryKeys, useMe, useVoterState } from './queries.ts';
 
 const EMPTY: VoterState = { votes: {}, ballots: {} };
-const EMPTY_VOTE: VoterVote = { scores: {}, comment: '', tasted: false };
+const EMPTY_VOTE: VoterVote = { scores: {}, comment: '', commentPublic: false, tasted: false };
 
 /**
  * The signed-in guest plus their server-side votes and ballots. The session is
@@ -33,16 +33,19 @@ export function useVoterSession() {
       entryId,
       scores,
       comment,
+      commentPublic,
       tasted,
     }: {
       entryId: number;
       scores?: Record<string, Rating | null>;
       comment?: string;
+      commentPublic?: boolean;
       tasted?: boolean;
     }) =>
       api.saveVote(entryId, {
         ...(scores ? { scores } : {}),
         ...(comment !== undefined ? { comment } : {}),
+        ...(commentPublic !== undefined ? { commentPublic } : {}),
         ...(tasted !== undefined ? { tasted } : {}),
       }),
     onSuccess: (vote: VoterVote, variables) => {
@@ -50,6 +53,10 @@ export function useVoterSession() {
         ...current,
         votes: { ...current.votes, [String(variables.entryId)]: vote },
       }));
+      // Public comments show on the entry's page and in its comment count; this prefix covers both.
+      if (variables.comment !== undefined || variables.commentPublic !== undefined) {
+        void queryClient.invalidateQueries({ queryKey: queryKeys.entries });
+      }
     },
   });
 
@@ -107,6 +114,20 @@ export function useVoterSession() {
         };
       });
       return voteMutation.mutateAsync({ entryId, comment });
+    },
+    [patchState, voteMutation],
+  );
+
+  const setCommentPublic = useCallback(
+    (entryId: number, commentPublic: boolean) => {
+      patchState((current) => {
+        const existing = current.votes[String(entryId)] ?? EMPTY_VOTE;
+        return {
+          ...current,
+          votes: { ...current.votes, [String(entryId)]: { ...existing, commentPublic } },
+        };
+      });
+      return voteMutation.mutateAsync({ entryId, commentPublic });
     },
     [patchState, voteMutation],
   );
@@ -169,6 +190,7 @@ export function useVoterSession() {
     isReady: query.isSuccess,
     setScore,
     setComment,
+    setCommentPublic,
     setTasted,
     pickAward: (awardId: string, entryId: number) =>
       ballotMutation.mutateAsync({ awardId, entryId }),

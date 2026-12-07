@@ -19,6 +19,8 @@ const entry = (overrides: Partial<EntryResult> & Pick<EntryResult, 'id' | 'entry
     categoryId: 'dessert',
     photoUrl: `/uploads/${overrides.id}.webp`,
     allergens: [],
+    description: '',
+    publicCommentCount: 0,
     createdAt: new Date().toISOString(),
     voteCount: 0,
     partialVoteCount: 0,
@@ -69,7 +71,7 @@ const results: CategoryResults[] = [
       },
     ],
     entries: [settled, thin, single, untouched],
-    chosenWinnerEntryId: null,
+    placements: [],
   },
 ];
 
@@ -189,25 +191,37 @@ describe('ResultsTab', () => {
     expect(screen.getByText('No entries in this category.')).toBeInTheDocument();
   });
 
-  it('marks an entry as the winner and clears it again', async () => {
+  it('picks a place for an entry and clears it again', async () => {
     const user = userEvent.setup();
     const { onSetWinner, rerender } = renderTab();
     await user.click(header('Pavlova'));
-    await user.click(screen.getByRole('button', { name: /Mark as winner/ }));
-    expect(onSetWinner).toHaveBeenCalledWith('dessert', 2);
+    await user.click(screen.getByRole('button', { name: 'Pavlova: 2nd place in Desserts' }));
+    expect(onSetWinner).toHaveBeenCalledWith('dessert', 2, 2);
 
     rerender(
       <ResultsTab
-        results={[{ ...results[0]!, chosenWinnerEntryId: 2 }]}
+        results={[
+          {
+            ...results[0]!,
+            placements: [
+              { place: 1, entryId: 1 },
+              { place: 2, entryId: 2 },
+            ],
+          },
+        ]}
         prizes={[]}
         onDeleteEntry={vi.fn()}
         onSetWinner={onSetWinner}
       />,
     );
-    expect(screen.getByText(/Winner:/)).toHaveTextContent('Winner: Pavlova by Sam');
-    expect(header('Pavlova')).toHaveAccessibleName(/picked as winner$/);
-    await user.click(screen.getByRole('button', { name: /Remove as winner/ }));
-    expect(onSetWinner).toHaveBeenLastCalledWith('dessert', null);
+    const podium = screen.getByRole('list', { name: 'Desserts winners' });
+    expect(podium).toHaveTextContent('1st: Bourbon Pecan Pie by Sam');
+    expect(podium).toHaveTextContent('2nd: Pavlova by Sam');
+    expect(header('Pavlova')).toHaveAccessibleName(/picked for 2nd place$/);
+    const second = screen.getByRole('button', { name: 'Pavlova: 2nd place in Desserts' });
+    expect(second).toHaveAttribute('aria-pressed', 'true');
+    await user.click(second);
+    expect(onSetWinner).toHaveBeenLastCalledWith('dessert', null, 2);
   });
 
   it('flags a contestant who already won another prize', () => {
@@ -221,7 +235,7 @@ describe('ResultsTab', () => {
             id: 'best-presented',
             name: 'Best Presented',
             emoji: '🎨',
-            winner: { ...single, contestantName: ' sam ' },
+            placings: [{ place: 1, entry: { ...single, contestantName: ' sam ' } }],
           },
         ]}
         onDeleteEntry={vi.fn()}
