@@ -4,6 +4,7 @@ import {
   PHOTO_INPUT_FORMAT_LIST,
   PHOTO_MAX_BYTES,
   UpsertBallotSchema,
+  UpsertFeedbackSchema,
   UpsertVoteSchema,
 } from '@contest/shared';
 import { Router } from 'express';
@@ -14,6 +15,7 @@ import type { Db } from '../../db/client.ts';
 import { listActiveAnnouncements } from '../../services/announcements.ts';
 import { getContestConfig } from '../../services/contest.ts';
 import { createEntry, listEntries, type PhotoStorage } from '../../services/entries.ts';
+import { getMyFeedback, upsertFeedback } from '../../services/feedback.ts';
 import { deleteBallot, getVoterState, upsertBallot, upsertVote } from '../../services/votes.ts';
 import { badRequest, parse, unsupportedMedia } from '../errors.ts';
 import { guestOf, requireGuest, sessionScope } from '../middleware/guestAuth.ts';
@@ -100,6 +102,15 @@ export function publicRoutes(db: Db, auth: Auth, storage: PhotoStorage): Router 
     const awardId = parse(AwardId, req.params.awardId, 'award id');
     await deleteBallot(db, awardId, guestOf(res).id);
     res.status(204).end();
+  });
+
+  router.get('/me/feedback', requireGuest(auth, 'vote'), async (_req, res) => {
+    res.set('Cache-Control', 'private, no-cache').json(await getMyFeedback(db, guestOf(res).id));
+  });
+
+  router.put('/me/feedback', requireGuest(auth, 'vote'), async (req, res) => {
+    const input = parse(UpsertFeedbackSchema, req.body);
+    res.json(await upsertFeedback(db, guestOf(res).id, input));
   });
 
   return router;

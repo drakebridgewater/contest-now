@@ -1,6 +1,7 @@
 import {
   ADMIN_PASSWORD_HEADER,
   type AddGuestsResult,
+  type AdminFeedback,
   type AdminGuest,
   type AdminUpdateGuest,
   type Announcement,
@@ -18,8 +19,10 @@ import {
   type CustomEmailPreview,
   type Entry,
   type EventSettings,
+  type Feedback,
   type GuestName,
   type GuestProfile,
+  type MyFeedback,
   type NewGuest,
   type RequestLinkResult,
   type RsvpSummary,
@@ -29,6 +32,7 @@ import {
   type SetGuestAccess,
   type SettingsInput,
   type UpdateProfile,
+  type UpsertFeedback,
   type UpsertVote,
   type VoterState,
   type VoterVote,
@@ -165,12 +169,17 @@ export const api = {
   clearBallot: (awardId: string) =>
     request<void>(`/award-ballots/${encodeURIComponent(awardId)}`, { method: 'DELETE' }),
 
+  getMyFeedback: () => request<MyFeedback>('/me/feedback'),
+  saveFeedback: (input: UpsertFeedback) =>
+    request<Feedback>('/me/feedback', { method: 'PUT', body: input }),
+
   // --- admin ---
   adminLogin: (password: string) =>
     request<void>('/admin/login', { method: 'POST', admin: true, password }),
   adminConfig: () => request<ContestConfig>('/admin/config', { admin: true }),
   adminResults: () => request<ContestResults>('/admin/results', { admin: true }),
   adminGuests: () => request<AdminGuest[]>('/admin/guests', { admin: true }),
+  adminFeedback: () => request<AdminFeedback>('/admin/feedback', { admin: true }),
   adminMailStatus: () => request<{ configured: boolean }>('/admin/mail-status', { admin: true }),
   addGuests: (guests: NewGuest[]) =>
     request<AddGuestsResult>('/admin/guests', { method: 'POST', body: { guests }, admin: true }),

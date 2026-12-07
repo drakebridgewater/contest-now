@@ -11,6 +11,7 @@ import { Lock, LockOpen } from 'lucide-react';
 import { useState } from 'react';
 import { AnnounceTab } from '../components/admin/AnnounceTab.tsx';
 import { AwardsTab } from '../components/admin/AwardsTab.tsx';
+import { FeedbackTab } from '../components/admin/FeedbackTab.tsx';
 import { GuestsTab, RsvpSummaryCard, type GuestActions } from '../components/admin/GuestsTab.tsx';
 import { listPrizes } from '../components/admin/prizes.ts';
 import { ResultsTab } from '../components/admin/ResultsTab.tsx';
@@ -25,7 +26,7 @@ import { api, getAdminPassword, setAdminPassword } from '../lib/api.ts';
 import { errorMessage } from '../lib/errorMessage.ts';
 import { queryKeys } from '../lib/queries.ts';
 
-type Tab = 'results' | 'guests' | 'announce' | 'schedule' | 'awards' | 'setup';
+type Tab = 'results' | 'guests' | 'announce' | 'schedule' | 'awards' | 'feedback' | 'setup';
 
 const TABS: { id: Tab; label: string }[] = [
   { id: 'results', label: 'Results' },
@@ -33,6 +34,7 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'announce', label: 'Announce' },
   { id: 'schedule', label: 'Schedule' },
   { id: 'awards', label: 'Awards' },
+  { id: 'feedback', label: 'Feedback' },
   { id: 'setup', label: 'Setup' },
 ];
 
@@ -63,6 +65,12 @@ export function AdminPage() {
     queryKey: queryKeys.adminAnnouncements,
     queryFn: api.adminAnnouncements,
     enabled: unlocked && tab === 'announce',
+    refetchInterval: 30_000,
+  });
+  const feedback = useQuery({
+    queryKey: queryKeys.adminFeedback,
+    queryFn: api.adminFeedback,
+    enabled: unlocked && tab === 'feedback',
     refetchInterval: 30_000,
   });
   const mailStatus = useQuery({
@@ -226,6 +234,10 @@ export function AdminPage() {
             picked twice.
           </li>
           <li>
+            <strong>Feedback</strong> opens the after-party survey and shows what guests said about
+            the evening.
+          </li>
+          <li>
             <strong>Guests</strong> is the guest list: who is coming, plus-ones, allergies and
             invites. Click a cell to edit it. Tick guests to send invites, email them, or change
             their RSVP or access together.
@@ -316,6 +328,19 @@ export function AdminPage() {
             act(
               () => api.setAwardWinner(awardId, entryId),
               entryId === null ? 'Winner cleared' : 'Winner marked',
+            )
+          }
+        />
+      ) : null}
+
+      {tab === 'feedback' ? (
+        <FeedbackTab
+          feedback={feedback.data}
+          open={config.data?.settings.feedbackOpen ?? false}
+          onOpenChange={(feedbackOpen) =>
+            act(
+              () => api.updateSettings({ feedbackOpen }),
+              feedbackOpen ? 'Feedback is open' : 'Feedback is closed',
             )
           }
         />

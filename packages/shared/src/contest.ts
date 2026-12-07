@@ -125,6 +125,8 @@ export const EventSettingsSchema = z.object({
   submissionsOpen: z.boolean(),
   /** Submissions stay shut until this moment (ISO). Null = no wait. */
   submissionsOpenAt: z.iso.datetime({ offset: true }).nullable(),
+  /** Manual switch: when true, guests can leave feedback on the party. Off until the host opens it. */
+  feedbackOpen: z.boolean(),
 });
 export type EventSettings = z.infer<typeof EventSettingsSchema>;
 

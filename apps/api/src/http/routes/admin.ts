@@ -36,6 +36,7 @@ import {
 } from '../../services/contest.ts';
 import { previewCustomEmail, sendCustomEmail } from '../../services/customEmail.ts';
 import { deleteEntry, type PhotoStorage } from '../../services/entries.ts';
+import { listFeedback } from '../../services/feedback.ts';
 import { computeResults } from '../../services/results.ts';
 import {
   addGuests,
@@ -72,6 +73,10 @@ export function adminRoutes(
 
   router.get('/results', async (_req, res) => {
     res.json(await computeResults(db, storage));
+  });
+
+  router.get('/feedback', async (_req, res) => {
+    res.json(await listFeedback(db));
   });
 
   router.put('/settings', async (req, res) => {

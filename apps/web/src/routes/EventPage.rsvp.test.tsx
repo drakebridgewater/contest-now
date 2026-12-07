@@ -29,6 +29,7 @@ const contest: ContestConfig = {
     votingOpensAt: null,
     submissionsOpen: true,
     submissionsOpenAt: null,
+    feedbackOpen: false,
   },
   categories: [
     {

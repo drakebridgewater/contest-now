@@ -21,6 +21,7 @@ const contest: ContestConfig = {
     votingOpensAt: '2026-12-19T19:00:00.000Z',
     submissionsOpen: true,
     submissionsOpenAt: null,
+    feedbackOpen: false,
   },
   categories: [
     {

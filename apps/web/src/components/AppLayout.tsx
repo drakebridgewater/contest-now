@@ -1,4 +1,11 @@
-import { Camera, ClipboardList, Images, PartyPopper, Trophy } from 'lucide-react';
+import {
+  Camera,
+  ClipboardList,
+  Images,
+  MessageSquareHeart,
+  PartyPopper,
+  Trophy,
+} from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { NavLink, Outlet } from 'react-router';
 import { useContest } from '../lib/queries.ts';
@@ -9,11 +16,14 @@ const TABS: {
   label: string;
   shortLabel?: string;
   Icon: typeof Trophy;
+  feedbackOnly?: boolean;
 }[] = [
   // Details, RSVP and FAQ in one: guests read about the party before answering.
   { to: '/event', label: 'Event', Icon: PartyPopper },
   { to: '/submit', label: 'Submit', Icon: Camera },
   { to: '/vote', label: 'Vote', Icon: ClipboardList },
+  // Only while the host is collecting it, so the phone tab bar stays at four during the party.
+  { to: '/feedback', label: 'Feedback', Icon: MessageSquareHeart, feedbackOnly: true },
   // Two lines on the phone tab bar, so it stays as narrow as its neighbours.
   { to: '/admin', label: 'Manage Event', shortLabel: 'Manage\nEvent', Icon: Trophy },
 ];
@@ -22,6 +32,7 @@ export function AppLayout() {
   const contest = useContest();
   const settings = contest.data?.settings;
   const header = useHeaderHeightVar();
+  const tabs = TABS.filter((tab) => !tab.feedbackOnly || settings?.feedbackOpen);
 
   return (
     <div className="min-h-dvh">
@@ -43,7 +54,7 @@ export function AppLayout() {
           </div>
 
           <nav className="hidden gap-1 sm:flex" aria-label="Main">
-            {TABS.map(({ to, label, Icon }) => (
+            {tabs.map(({ to, label, Icon }) => (
               <NavLink
                 key={to}
                 to={to}
@@ -99,7 +110,7 @@ export function AppLayout() {
         style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
       >
         <ul className="mx-auto flex max-w-lg">
-          {TABS.map(({ to, label, shortLabel, Icon }) => (
+          {tabs.map(({ to, label, shortLabel, Icon }) => (
             <li key={to} className="flex-1">
               <NavLink
                 to={to}
