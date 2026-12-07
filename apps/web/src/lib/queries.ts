@@ -2,6 +2,7 @@ import type {
   Announcement,
   ContestConfig,
   Entry,
+  EntryDetail,
   GuestName,
   RsvpSummary,
   SessionGuest,
@@ -13,6 +14,7 @@ import { api } from './api.ts';
 export const queryKeys = {
   contest: ['contest'] as const,
   entries: ['entries'] as const,
+  entry: (id: number) => ['entries', id] as const,
   announcements: ['announcements'] as const,
   me: ['me'] as const,
   voter: (guestId: string) => ['voter', guestId] as const,
@@ -43,6 +45,16 @@ export function useEntries(): UseQueryResult<Entry[]> {
     queryFn: api.getEntries,
     staleTime: 10_000,
     // New entries keep arriving while people are voting.
+    refetchInterval: 30_000,
+  });
+}
+
+/** One entry with its public comments, for its own page. */
+export function useEntry(id: number): UseQueryResult<EntryDetail> {
+  return useQuery({
+    queryKey: queryKeys.entry(id),
+    queryFn: () => api.getEntry(id),
+    staleTime: 10_000,
     refetchInterval: 30_000,
   });
 }

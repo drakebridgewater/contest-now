@@ -403,6 +403,11 @@ export function VotePage() {
                         }}
                         onCommentChange={(comment) => saveComment.call(entry.id, comment)}
                         onCommentFlush={saveComment.flush}
+                        onCommentPublicChange={(isPublic) => {
+                          session.setCommentPublic(entry.id, isPublic).catch((error: unknown) => {
+                            toast.error(errorMessage(error, 'Could not save that.'));
+                          });
+                        }}
                         onTastedChange={(tasted) => {
                           session.setTasted(entry.id, tasted).catch((error: unknown) => {
                             toast.error(errorMessage(error, 'Could not save that.'));

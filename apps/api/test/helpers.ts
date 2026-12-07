@@ -113,6 +113,7 @@ export async function submitEntry(
     contestantName: string;
     categoryId: string;
     allergens: string[];
+    description: string;
     /** The photo part, for tests about how a file is named and announced. */
     photo: Buffer;
     filename: string;
@@ -136,6 +137,7 @@ export async function submitEntry(
     .field('categoryId', fields.categoryId);
   for (const allergen of fields.allergens) req = req.field('allergens', allergen);
   if (overrides.guestId) req = req.field('guestId', overrides.guestId);
+  if (overrides.description !== undefined) req = req.field('description', overrides.description);
   return req.attach('photo', fields.photo ?? (await samplePhoto()), {
     filename: fields.filename,
     contentType: fields.contentType,

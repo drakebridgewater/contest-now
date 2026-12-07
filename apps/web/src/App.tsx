@@ -6,6 +6,7 @@ import { AppLayout } from './components/AppLayout.tsx';
 import { ToastProvider } from './components/ui/Toast.tsx';
 import { useMe } from './lib/queries.ts';
 import { AdminPage } from './routes/AdminPage.tsx';
+import { EntryPage } from './routes/EntryPage.tsx';
 import { EventPage, ToEvent } from './routes/EventPage.tsx';
 import { FeedbackPage } from './routes/FeedbackPage.tsx';
 import { SubmitPage } from './routes/SubmitPage.tsx';
@@ -33,6 +34,7 @@ const router = createBrowserRouter([
       { path: 'submit', Component: SubmitPage },
       { path: 'vote', Component: VotePage },
       { path: 'feedback', Component: FeedbackPage },
+      { path: 'entries/:id', Component: EntryPage },
       { path: 'admin', Component: AdminPage },
       { path: 'results', element: <Navigate to="/admin" replace /> },
       { path: '*', element: <Navigate to="/" replace /> },

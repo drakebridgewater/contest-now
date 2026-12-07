@@ -52,6 +52,7 @@ export async function getVoterState(db: Db, guestId: string): Promise<VoterState
     state.votes[String(vote.entryId)] = {
       scores: scoresFor(vote.id, scoreRows),
       comment: vote.comment,
+      commentPublic: vote.commentPublic,
       tasted: vote.tasted,
     };
   }
@@ -125,6 +126,7 @@ export async function upsertVote(
         guestId,
         entryId,
         comment: input.comment ?? '',
+        commentPublic: input.commentPublic ?? false,
         tasted: tasted ?? false,
         createdAt: now,
         updatedAt: now,
@@ -134,6 +136,7 @@ export async function upsertVote(
         set: {
           updatedAt: now,
           ...(input.comment !== undefined ? { comment: input.comment } : {}),
+          ...(input.commentPublic !== undefined ? { commentPublic: input.commentPublic } : {}),
           ...(tasted !== undefined ? { tasted } : {}),
         },
       })
@@ -160,7 +163,12 @@ export async function upsertVote(
     const scoreRows = await tx.select().from(voteScores).where(eq(voteScores.voteId, inserted.id));
     const scores = scoresFor(inserted.id, scoreRows);
     // Clearing the last star does not un-taste; only an explicit `tasted: false` does.
-    return { scores, comment: inserted.comment, tasted: inserted.tasted };
+    return {
+      scores,
+      comment: inserted.comment,
+      commentPublic: inserted.commentPublic,
+      tasted: inserted.tasted,
+    };
   });
 }
 

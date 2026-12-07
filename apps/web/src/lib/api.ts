@@ -18,12 +18,14 @@ import {
   type CustomEmail,
   type CustomEmailPreview,
   type Entry,
+  type EntryDetail,
   type EventSettings,
   type Feedback,
   type GuestName,
   type GuestProfile,
   type MyFeedback,
   type NewGuest,
+  type Place,
   type RequestLinkResult,
   type RsvpSummary,
   type SendInvites,
@@ -124,6 +126,7 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
 export const api = {
   getContest: () => request<ContestConfig>('/contest'),
   getEntries: () => request<Entry[]>('/entries'),
+  getEntry: (id: number) => request<EntryDetail>(`/entries/${id}`),
   getAnnouncements: () => request<Announcement[]>('/announcements'),
 
   createEntry: (form: FormData) => request<Entry>('/entries', { method: 'POST', formData: form }),
@@ -242,16 +245,16 @@ export const api = {
   deleteAward: (id: string) =>
     request<void>(`/admin/awards/${encodeURIComponent(id)}`, { method: 'DELETE', admin: true }),
 
-  setCategoryWinner: (categoryId: string, entryId: number | null) =>
+  setCategoryWinner: (categoryId: string, entryId: number | null, place: Place = 1) =>
     request<void>(`/admin/categories/${encodeURIComponent(categoryId)}/winner`, {
       method: 'PUT',
-      body: { entryId },
+      body: { entryId, place },
       admin: true,
     }),
-  setAwardWinner: (awardId: string, entryId: number | null) =>
+  setAwardWinner: (awardId: string, entryId: number | null, place: Place = 1) =>
     request<void>(`/admin/awards/${encodeURIComponent(awardId)}/winner`, {
       method: 'PUT',
-      body: { entryId },
+      body: { entryId, place },
       admin: true,
     }),
 

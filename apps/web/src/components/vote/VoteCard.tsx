@@ -1,6 +1,5 @@
 import {
   categoryTerms,
-  COMMENT_MAX,
   labelFor,
   ratedCriteriaCount,
   scoreKey,
@@ -12,17 +11,11 @@ import {
   type Rating,
   type VoterVote,
 } from '@contest/shared';
-import {
-  ChevronDown,
-  MessageSquarePlus,
-  Square,
-  SquareCheck,
-  Star,
-  TriangleAlert,
-} from 'lucide-react';
+import { ChevronDown, ChevronRight, Square, SquareCheck, Star, TriangleAlert } from 'lucide-react';
 import { useId, useState } from 'react';
+import { Link } from 'react-router';
 import { AllergenBadges } from '../AllergenBadges.tsx';
-import { TextAreaField } from '../ui/Field.tsx';
+import { CommentField } from './CommentField.tsx';
 import { StarRating } from './StarRating.tsx';
 import { StarSelect } from './StarSelect.tsx';
 
@@ -41,6 +34,7 @@ export function VoteCard({
   onScoreChange,
   onCommentChange,
   onCommentFlush,
+  onCommentPublicChange,
   onTastedChange,
   terms = categoryTerms(undefined),
 }: {
@@ -58,20 +52,17 @@ export function VoteCard({
   onScoreChange: (criterionId: number, rating: Rating | null) => void;
   onCommentChange: (comment: string) => void;
   onCommentFlush: () => void;
+  onCommentPublicChange: (isPublic: boolean) => void;
   onTastedChange: (tasted: boolean) => void;
 }) {
   const bodyId = useId();
   const nameId = useId();
   const [saved, setSaved] = useState(false);
-  // One-way for the life of the card: deleting what you typed must not pull the
-  // box out from under you, and reopening the card keeps it where you left it.
-  const [commentOpen, setCommentOpen] = useState(false);
   const scores = vote?.scores;
   const score = voterScore(scores, criteria);
   const complete = score !== null;
   const rated = ratedCriteriaCount(scores, criteria);
   const tasted = vote?.tasted ?? false;
-  const comment = vote?.comment ?? '';
   // A category switched to showcase may still hold entries submitted with allergens.
   const shownAllergens = terms.allergens ? entry.allergens : [];
   const allergenIds = splitLabels(shownAllergens).allergens;
@@ -213,41 +204,39 @@ export function VoteCard({
 
   const commentAndSaved = (
     <>
-      {/* Most people never comment, so the box stays out of the way until asked
-          for. Anything already written is always shown. */}
-      {commentOpen || comment !== '' ? (
-        <TextAreaField
-          label="Comment (optional)"
-          help="Saved when you tap away. The host sees this with the results."
-          rows={2}
-          maxLength={COMMENT_MAX}
-          disabled={disabled}
-          autoFocus={commentOpen}
-          value={comment}
-          onChange={(event) => onCommentChange(event.target.value)}
-          onBlur={() => {
-            onCommentFlush();
-            flash();
-          }}
-        />
-      ) : (
-        <button
-          type="button"
-          disabled={disabled}
-          aria-label={`Add a comment for ${entry.entryName}`}
-          onClick={() => setCommentOpen(true)}
-          className="tap-target -my-2 inline-flex items-center gap-1.5 text-sm font-semibold text-ink-muted hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
+      <CommentField
+        entryName={entry.entryName}
+        value={vote?.comment ?? ''}
+        isPublic={vote?.commentPublic ?? false}
+        disabled={disabled}
+        onChange={onCommentChange}
+        onFlush={() => {
+          onCommentFlush();
+          flash();
+        }}
+        onPublicChange={(isPublic) => {
+          onCommentPublicChange(isPublic);
+          flash();
+        }}
+      />
+      <div className="flex items-center justify-between gap-2">
+        <p
+          className={`text-sm font-semibold text-accent-700 transition-opacity ${saved ? 'opacity-100' : 'opacity-0'}`}
+          aria-live="polite"
         >
-          <MessageSquarePlus className="size-4" aria-hidden="true" />
-          Add a comment
-        </button>
-      )}
-      <p
-        className={`text-sm font-semibold text-accent-700 transition-opacity ${saved ? 'opacity-100' : 'opacity-0'}`}
-        aria-live="polite"
-      >
-        {saved ? 'Saved ✓' : ' '}
-      </p>
+          {saved ? 'Saved ✓' : ' '}
+        </p>
+        <Link
+          to={`/entries/${entry.id}`}
+          className="inline-flex items-center gap-1 text-sm font-semibold text-brand-700 hover:underline"
+        >
+          {entry.publicCommentCount > 0
+            ? `${entry.publicCommentCount} ${entry.publicCommentCount === 1 ? 'comment' : 'comments'} · `
+            : ''}
+          Full page
+          <ChevronRight className="size-4" aria-hidden="true" />
+        </Link>
+      </div>
     </>
   );
 

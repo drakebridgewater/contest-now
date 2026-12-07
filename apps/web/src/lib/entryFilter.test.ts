@@ -18,6 +18,7 @@ const criteria = [criterion(1), criterion(2)];
 const vote = (scores: VoterVote['scores'], tasted: boolean): VoterVote => ({
   scores,
   comment: '',
+  commentPublic: false,
   tasted,
 });
 

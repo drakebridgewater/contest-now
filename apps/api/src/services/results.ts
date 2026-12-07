@@ -9,6 +9,7 @@ import {
   type CategoryResults,
   type ContestResults,
   type Entry,
+  type Place,
   type VoterVote,
 } from '@contest/shared';
 import { asc } from 'drizzle-orm';
@@ -55,8 +56,13 @@ export async function computeResults(db: Db, storage: PhotoStorage): Promise<Con
     db.select().from(categoryWinners),
     db.select().from(awardWinners),
   ]);
-  const chosenByCategory = new Map(categoryWinnerRows.map((w) => [w.categoryId, w.entryId]));
-  const chosenByAward = new Map(awardWinnerRows.map((w) => [w.awardId, w.entryId]));
+  const placementsOf = (rows: { key: string; place: number; entryId: number }[], key: string) =>
+    rows
+      .filter((row) => row.key === key)
+      .sort((a, b) => a.place - b.place)
+      .map((row) => ({ place: row.place as Place, entryId: row.entryId }));
+  const categoryPlacements = categoryWinnerRows.map((w) => ({ ...w, key: w.categoryId }));
+  const awardPlacements = awardWinnerRows.map((w) => ({ ...w, key: w.awardId }));
   const guestNames = new Map(guestRows.map((g) => [g.id, g.name] as const));
 
   const allCriteria = criterionRows.map(toCriterion);
@@ -81,6 +87,7 @@ export async function computeResults(db: Db, storage: PhotoStorage): Promise<Con
       vote: {
         scores: scoresByVote.get(row.id) ?? {},
         comment: row.comment,
+        commentPublic: row.commentPublic,
         tasted: row.tasted,
       },
     });
@@ -104,7 +111,11 @@ export async function computeResults(db: Db, storage: PhotoStorage): Promise<Con
         tastedCount += summary.tastedCount;
         const comments = entryVotes
           .filter((v) => v.vote.comment.trim() !== '')
-          .map((v) => ({ voterName: v.voterName, comment: v.vote.comment.trim() }));
+          .map((v) => ({
+            voterName: v.voterName,
+            comment: v.vote.comment.trim(),
+            isPublic: v.vote.commentPublic,
+          }));
         const tasters = entryVotes
           .filter((v) => v.vote.tasted)
           .map((v) => v.voterName)
@@ -115,7 +126,7 @@ export async function computeResults(db: Db, storage: PhotoStorage): Promise<Con
       category,
       criteria: activeCriteria,
       entries: rankEntries(summarized),
-      chosenWinnerEntryId: chosenByCategory.get(category.id) ?? null,
+      placements: placementsOf(categoryPlacements, category.id),
     };
   });
 
@@ -139,7 +150,7 @@ export async function computeResults(db: Db, storage: PhotoStorage): Promise<Con
       totalBallots: tally.totalBallots,
       tally: tallyRows,
       winnerEntryIds: tally.winnerEntryIds,
-      chosenWinnerEntryId: chosenByAward.get(award.id) ?? null,
+      placements: placementsOf(awardPlacements, award.id),
     };
   });
 

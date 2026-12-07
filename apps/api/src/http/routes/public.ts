@@ -14,7 +14,12 @@ import type { Auth } from '../../auth.ts';
 import type { Db } from '../../db/client.ts';
 import { listActiveAnnouncements } from '../../services/announcements.ts';
 import { getContestConfig } from '../../services/contest.ts';
-import { createEntry, listEntries, type PhotoStorage } from '../../services/entries.ts';
+import {
+  createEntry,
+  getEntryDetail,
+  listEntries,
+  type PhotoStorage,
+} from '../../services/entries.ts';
 import { getMyFeedback, upsertFeedback } from '../../services/feedback.ts';
 import { deleteBallot, getVoterState, upsertBallot, upsertVote } from '../../services/votes.ts';
 import { badRequest, parse, unsupportedMedia } from '../errors.ts';
@@ -68,6 +73,11 @@ export function publicRoutes(db: Db, auth: Auth, storage: PhotoStorage): Router 
 
   router.get('/entries', async (_req, res) => {
     res.json(await listEntries(db, storage));
+  });
+
+  router.get('/entries/:entryId', async (req, res) => {
+    const entryId = parse(EntryId, req.params.entryId, 'entry id');
+    res.json(await getEntryDetail(db, entryId, storage));
   });
 
   router.post('/entries', upload.single('photo'), async (req, res) => {
