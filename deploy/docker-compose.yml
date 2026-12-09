@@ -66,6 +66,10 @@ services:
       # The look: a file name from apps/web/themes (christmas, halloween), or your own
       # <name>.css dropped into ${APPDATA_PATH}/themes. Restart the web container to switch.
       THEME: ${THEME:-christmas}
+      # The API by its container name, not the service name `api`: if this container
+      # also joins a shared network (a reverse proxy's), another event's `api` is there
+      # too, and nginx could proxy to it and show that event's data.
+      API_UPSTREAM: ${STACK_NAME:-contest}-api:3001
     volumes:
       - ${APPDATA_PATH:-/mnt/user/appdata/contest-now}/themes:/themes:ro
     ports:
@@ -74,5 +78,5 @@ services:
 
 networks:
   contest:
-    # Per stack, so the web container's proxy_pass to `api` never reaches another event's API.
+    # Per stack, so one event's containers never share a private network with another's.
     name: ${STACK_NAME:-contest}

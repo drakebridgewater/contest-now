@@ -95,6 +95,11 @@ its own database, so two parties never share guests, votes or photos.
 
    Deploy. The API creates a fresh database and seeds the default contest.
 
+   If you attach the web container to a shared network (for example your reverse
+   proxy's), keep `API_UPSTREAM` pointing at `<slug>-api:3001`, as the compose
+   file does. The name `api` is not unique there: every event's API answers to it,
+   and the site can end up showing another event's name and data.
+
 5. **Point a hostname at it** in your reverse proxy (`<sub>.example.com` →
    `<unraid-host>:3100`, same TLS settings as the first event), then check
    `curl https://<sub>.example.com/api/health`. Open `/admin` → **Setup** and
